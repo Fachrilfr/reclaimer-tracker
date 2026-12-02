@@ -121,7 +121,7 @@ class DashboardTest extends TestCase
             'total_pallets' => 0, 'weight_kg' => 450.5, 'vendor_officer_name' => 'Petugas', 'created_by' => $hse->id,
         ]);
         B3Pallet::create([
-            'pallet_number' => 'PLT-202610-002', 'start_date' => '2026-10-10', 'max_storage_days' => 90, 'drum_count' => 4,
+            'pallet_number' => 'PLT-202610-02', 'start_date' => '2026-10-10', 'max_storage_days' => 90, 'drum_count' => 4,
             'sent_to_tps_at' => '2026-10-12', 'expiry_date' => '2027-01-10', 'status' => 'full',
         ]);
 
@@ -164,12 +164,12 @@ class DashboardTest extends TestCase
         $this->getJson('/api/notifications')->assertOk()->assertJsonPath('data.filling_pallet', null);
 
         B3Pallet::create([
-            'pallet_number' => 'PLT-202610-003', 'start_date' => '2026-10-19', 'max_storage_days' => 90, 'drum_count' => 2,
+            'pallet_number' => 'PLT-202610-03', 'start_date' => '2026-10-19', 'max_storage_days' => 90, 'drum_count' => 2,
             'status' => 'filling',
         ]);
 
         $this->getJson('/api/notifications')->assertOk()
-            ->assertJsonPath('data.filling_pallet.pallet_number', 'PLT-202610-003')
+            ->assertJsonPath('data.filling_pallet.pallet_number', 'PLT-202610-03')
             ->assertJsonPath('data.filling_pallet.drum_count', 2)
             ->assertJsonPath('data.filling_pallet.start_date', '2026-10-19');
     }
@@ -177,12 +177,12 @@ class DashboardTest extends TestCase
     public function test_action_items_list_low_recovery_and_urgent_pallets(): void
     {
         B3Pallet::create([
-            'pallet_number' => 'PLT-202608-001', 'start_date' => '2026-07-26', 'max_storage_days' => 90,
+            'pallet_number' => 'PLT-202608-01', 'start_date' => '2026-07-26', 'max_storage_days' => 90,
             'sent_to_tps_at' => '2026-08-01', 'expiry_date' => '2026-10-30', 'status' => 'full',
         ]);
         // Masih diisi di area reclaimer: belum masuk daftar masa simpan di TPS
         B3Pallet::create([
-            'pallet_number' => 'PLT-202610-001', 'start_date' => '2026-10-15', 'max_storage_days' => 90,
+            'pallet_number' => 'PLT-202610-01', 'start_date' => '2026-10-15', 'max_storage_days' => 90,
             'status' => 'filling',
         ]);
 
@@ -191,7 +191,7 @@ class DashboardTest extends TestCase
         $response->assertJsonCount(1, 'data.action_items.low_recovery_chains')
             ->assertJsonPath('data.action_items.low_recovery_chains.0.recovery_rate', 10)
             ->assertJsonCount(1, 'data.action_items.pallets')
-            ->assertJsonPath('data.action_items.pallets.0.pallet_number', 'PLT-202608-001')
+            ->assertJsonPath('data.action_items.pallets.0.pallet_number', 'PLT-202608-01')
             ->assertJsonPath('data.action_items.pallets.0.storage.days_remaining', 10)
             ->assertJsonPath('data.action_items.pallets.0.storage.level', 'mendesak')
             ->assertJsonCount(1, 'data.active_pallets')

@@ -34,10 +34,33 @@ class PalletTest extends TestCase
     public function test_dispatch_records_both_event_dates_in_one_submission(): void
     {
         $this->postJson('/api/pallets/dispatch', ['start_date' => '2026-09-27', 'sent_to_tps_at' => '2026-09-30'])
-            ->assertCreated()->assertJsonPath('data.pallet_number', 'PLT-260930-001')
+            ->assertCreated()->assertJsonPath('data.pallet_number', 'PLT-260930-01')
             ->assertJsonPath('data.status', 'full')->assertJsonPath('data.drum_count', 3)
             ->assertJsonPath('data.fill_days', 3)->assertJsonPath('data.started_at', null)
             ->assertJsonPath('data.expiry_date', '2026-12-29');
+        $this->assertDatabaseCount('b3_pallets', 1);
+    }
+
+    public function test_dispatch_continues_the_daily_sequence_after_legacy_codes_are_shortened(): void
+    {
+        $pallet = B3Pallet::create([
+            'pallet_number' => 'PLT-260930-009', 'start_date' => '2026-09-30', 'max_storage_days' => 90, 'status' => 'full',
+        ]);
+        $pallet->delete();
+        $migration = require database_path('migrations/2026_12_02_103547_shorten_pallet_number_suffix.php');
+        $migration->up();
+        $this->assertDatabaseHas('b3_pallets', ['id' => $pallet->id, 'pallet_number' => 'PLT-260930-09']);
+
+        $this->postJson('/api/pallets/dispatch', ['start_date' => '2026-09-27', 'sent_to_tps_at' => '2026-09-30'])
+            ->assertCreated()->assertJsonPath('data.pallet_number', 'PLT-260930-10');
+    }
+
+    public function test_daily_pallet_sequence_stops_at_99(): void
+    {
+        B3Pallet::create([
+            'pallet_number' => 'PLT-261020-99', 'start_date' => '2026-10-20', 'max_storage_days' => 90, 'status' => 'full',
+        ]);
+        $this->postJson('/api/pallets')->assertUnprocessable()->assertJsonValidationErrors('pallet');
         $this->assertDatabaseCount('b3_pallets', 1);
     }
 
@@ -60,7 +83,7 @@ class PalletTest extends TestCase
         Carbon::setTestNow('2026-10-01 08:15:00');
         $pallet = $this->postJson('/api/pallets', ['notes' => 'Pallet kayu baru'])
             ->assertCreated()
-            ->assertJsonPath('data.pallet_number', 'PLT-261001-001')
+            ->assertJsonPath('data.pallet_number', 'PLT-261001-01')
             ->assertJsonPath('data.start_date', '2026-10-01')
             ->assertJsonPath('data.status', 'filling')
             ->assertJsonPath('data.notes', 'Pallet kayu baru')
@@ -75,7 +98,7 @@ class PalletTest extends TestCase
         Carbon::setTestNow('2026-10-05 14:40:00');
         $full = $this->postJson("/api/pallets/{$pallet['id']}/full", ['notes' => 'Tutup drum diganti'])
             ->assertOk()
-            ->assertJsonPath('message', 'Pallet PLT-261001-001 penuh dan terkirim ke TPS.')
+            ->assertJsonPath('message', 'Pallet PLT-261001-01 penuh dan terkirim ke TPS.')
             ->assertJsonPath('data.status', 'full')
             ->assertJsonPath('data.full_date', '2026-10-05')
             ->assertJsonPath('data.drum_count', 3)
@@ -118,7 +141,7 @@ class PalletTest extends TestCase
 
         $this->postJson('/api/pallets')
             ->assertUnprocessable()
-            ->assertJsonPath('errors.pallet.0', 'Pallet PLT-261020-001 masih diisi. Tandai pallet itu penuh sebelum memulai pallet baru.');
+            ->assertJsonPath('errors.pallet.0', 'Pallet PLT-261020-01 masih diisi. Tandai pallet itu penuh sebelum memulai pallet baru.');
     }
 
     public function test_storage_level_follows_reminder_thresholds(): void

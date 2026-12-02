@@ -163,13 +163,36 @@ class WasteFlowTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['pallet_ids']);
 
         // Arsip: cari per pallet, vendor, bulan; bukti bisa diunduh
-        $this->getJson('/api/surat-jalan?q=' . B3Pallet::find($second)->pallet_number)->assertJsonCount(1, 'data');
+        $this->getJson('/api/surat-jalan?q='.B3Pallet::find($second)->pallet_number)->assertJsonCount(1, 'data');
         $this->getJson('/api/surat-jalan?q=Wastec')->assertJsonCount(0, 'data');
         $this->getJson('/api/surat-jalan?bulan=2026-10')->assertJsonCount(1, 'data');
         $this->getJson('/api/surat-jalan?bulan=2026-09')->assertJsonCount(0, 'data');
         $this->getJson("/api/surat-jalan/{$data['id']}/file")->assertOk()
             ->assertJsonPath('data.filename', 'surat-jalan.pdf')
             ->assertJsonPath('data.content_type', 'application/pdf');
+    }
+
+    public function test_remaining_drums_can_be_shipped_on_a_second_surat_jalan(): void
+    {
+        $shared = $this->fullPallet('2026-08-01', '2026-08-07');
+        $other = $this->fullPallet('2026-08-10', '2026-08-16');
+        B3Pallet::whereKey($shared)->update(['drum_count' => 21]);
+        B3Pallet::whereKey($other)->update(['drum_count' => 19]);
+
+        $first = $this->as('30000001')->postJson('/api/surat-jalan', $this->suratJalan([
+            'pallet_ids' => [$shared],
+            'quantities' => [$shared => 20],
+        ]))->assertCreated()->json('data.id');
+
+        $second = $this->suratJalan(['surat_jalan_number' => 'SJ-002', 'pallet_ids' => [$shared, $other]]);
+        $this->postJson('/api/surat-jalan', $second + ['quantities' => [$shared => 2, $other => 18]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['pallet_ids']);
+        $secondId = $this->postJson('/api/surat-jalan', $second + ['quantities' => [$shared => 1, $other => 19]])
+            ->assertCreated()->assertJsonPath('data.total_drums', 20)->json('data.id');
+
+        $this->assertDatabaseHas('surat_jalan_pallets', ['surat_jalan_id' => $first, 'pallet_id' => $shared, 'drum_count' => 20]);
+        $this->assertDatabaseHas('surat_jalan_pallets', ['surat_jalan_id' => $secondId, 'pallet_id' => $shared, 'drum_count' => 1]);
+        $this->getJson('/api/surat-jalan/create')->assertOk()->assertJsonCount(0, 'data.pallets');
     }
 
     public function test_surat_jalan_rules(): void
