@@ -224,7 +224,7 @@ class CorrectionTest extends TestCase
         // Tombol penuh telat ditekan: sebenarnya penuh 11 Okt, isinya hanya 2 drum
         $form = ['status' => 'full', 'start_date' => '2026-10-10', 'full_date' => '2026-10-11', 'drum_count' => 2, 'notes' => null, 'reason' => 'Tombol penuh telat ditekan'];
         $this->as('20000001')->putJson("/api/koreksi/pallet/{$a}", $form)->assertOk()
-            ->assertJsonPath('message', 'Pallet PLT-261010-001 dikoreksi. Batas simpan sekarang 9 Jan 2027.');
+            ->assertJsonPath('message', 'Pallet PLT-261010-01 dikoreksi. Batas simpan sekarang 9 Jan 2027.');
         $pallet = B3Pallet::find($a);
         $this->assertSame('2026-10-11', $pallet->sent_to_tps_at->toDateString());
         $this->assertSame('2027-01-09', $pallet->expiry_date->toDateString());
@@ -294,7 +294,7 @@ class CorrectionTest extends TestCase
         $audit = AuditLog::where('action', 'correct')->where('entity_type', 'surat_jalan')->orderBy('id')->firstOrFail();
         $this->assertSame('SJ-001', $audit->old_values['surat_jalan_number']);
         $this->assertEquals(600, $audit->old_values['weight_kg']);
-        $this->assertSame('PLT-261020-001, PLT-261020-002', $audit->new_values['pallets']);
+        $this->assertSame('PLT-261020-01, PLT-261020-02', $audit->new_values['pallets']);
 
         // Nomor yang sudah dipakai surat jalan lain ditolak
         $second = $this->suratJalan('SJ-002', [$a]);

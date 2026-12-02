@@ -7,6 +7,7 @@ use App\Models\B3Pallet;
 use App\Models\Machine;
 use App\Models\Parameter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -102,7 +103,7 @@ class RecordPallet
                 throw ValidationException::withMessages(['pallet' => 'Status pallet berubah. Muat ulang halaman sebelum mencatat pengiriman.']);
             }
 
-            $sent = \Illuminate\Support\Carbon::parse($data['sent_to_tps_at'])->startOfDay();
+            $sent = Carbon::parse($data['sent_to_tps_at'])->startOfDay();
             $action = $pallet ? 'update' : 'create';
             $pallet ??= new B3Pallet([
                 'pallet_number' => $this->nextPalletNumber($sent),
@@ -126,12 +127,15 @@ class RecordPallet
         });
     }
 
-    private function nextPalletNumber(?\Illuminate\Support\Carbon $date = null): string
+    private function nextPalletNumber(?Carbon $date = null): string
     {
-        $prefix = 'PLT-' . ($date ?? now())->format('ymd') . '-';
-        $last = B3Pallet::withTrashed()->where('pallet_number', 'like', $prefix . '%')->max('pallet_number');
-        $sequence = $last ? (int) substr($last, -3) + 1 : 1;
+        $prefix = 'PLT-'.($date ?? now())->format('ymd').'-';
+        $last = B3Pallet::withTrashed()->where('pallet_number', 'like', $prefix.'__')->max('pallet_number');
+        $sequence = $last ? (int) substr($last, -2) + 1 : 1;
+        if ($sequence > 99) {
+            throw ValidationException::withMessages(['pallet' => 'Nomor urut pallet untuk tanggal ini sudah mencapai 99.']);
+        }
 
-        return $prefix . str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $sequence, 2, '0', STR_PAD_LEFT);
     }
 }
