@@ -3,6 +3,7 @@ import { Cylinder, LoaderCircle, PackageCheck } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useNotifications } from '../notifications/NotificationContext.jsx';
 import { fieldErrorsFrom, useResource } from '../lib/useResource.js';
+import { openPicker } from '../lib/datePicker.js';
 import { fullText, startedText } from '../lib/pallet.js';
 import PageHeader from '../components/PageHeader.jsx';
 import Field from '../components/Field.jsx';
@@ -58,10 +59,10 @@ function DispatchPallet({ pallet, drums, today, onSubmit }) {
       {pallet && <p>Pallet yang sedang diisi: <strong>{pallet.pallet_number}</strong></p>}
       <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
         <Field id="start_date" label="Tanggal mulai pengisian" required>
-          {(props) => <input {...props} required type="date" max={sent || today} value={start} onChange={(e) => setStart(e.target.value)} className="field" />}
+          {(props) => <input {...props} required type="date" max={sent || today} value={start} onChange={(e) => setStart(e.target.value)} onClick={openPicker} className="field cursor-pointer" />}
         </Field>
         <Field id="sent_to_tps_at" label="Tanggal pengiriman ke TPS" required>
-          {(props) => <input {...props} required type="date" min={start} max={today} value={sent} onChange={(e) => setSent(e.target.value)} className="field" />}
+          {(props) => <input {...props} required type="date" min={start} max={today} value={sent} onChange={(e) => setSent(e.target.value)} onClick={openPicker} className="field cursor-pointer" />}
         </Field>
       </div>
       <NotesField id="dispatch-notes" value={notes} onChange={setNotes} />

@@ -640,13 +640,13 @@ export default function DashboardPage() {
                 unit="kg"
               />
               <StatCard
-                label="Hasil residu"
-                value={formatNumber(data.totals.residue)}
+                label="Hasil solvent"
+                value={formatNumber(data.totals.recovery)}
                 unit="kg"
               />
               <StatCard
-                label="Hasil solvent"
-                value={formatNumber(data.totals.recovery)}
+                label="Hasil residu"
+                value={formatNumber(data.totals.residue)}
                 unit="kg"
               />
               <StatCard

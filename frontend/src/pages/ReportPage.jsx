@@ -26,7 +26,9 @@ function SolventUsages({ usages }) {
           <tr>
             <Th>Tanggal</Th>
             <Th>Keperluan</Th>
+            <Th numeric>Saldo sebelum</Th>
             <Th numeric>Diambil</Th>
+            <Th numeric>Saldo sesudah</Th>
           </tr>
         </thead>
         <tbody>
@@ -34,14 +36,20 @@ function SolventUsages({ usages }) {
             <tr key={u.id}>
               <Td className="whitespace-nowrap">
                 {formatDate(u.date)}
-                <span className="block text-caption text-gray-600">{u.shift}{u.regu && ' ? Regu ' + u.regu}</span>
+                <span className="block text-caption text-gray-600">{u.shift}{u.regu && ' · Regu ' + u.regu}</span>
               </Td>
               <Td>
                 {u.purpose}
                 {u.notes && <span className="block text-caption text-gray-600">{u.notes}</span>}
               </Td>
-              <Td numeric>
+              <Td numeric className="whitespace-nowrap">
+                <Kg value={u.balance_before} />
+              </Td>
+              <Td numeric className="whitespace-nowrap">
                 <Kg value={u.weight} />
+              </Td>
+              <Td numeric className="whitespace-nowrap">
+                <Kg value={u.balance_after} />
               </Td>
             </tr>
           ))}
@@ -63,7 +71,7 @@ function ReportBody({ report }) {
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
         <StatCard label="Tinta X masuk" value={formatNumber(s.input)} unit="kg" />
         <StatCard label="Hasil solvent" value={formatNumber(s.recovery)} unit="kg" />
-        <StatCard label="Berat residu" value={formatNumber(s.residue)} unit="kg" />
+        <StatCard label="Hasil residu" value={formatNumber(s.residue)} unit="kg" />
         <StatCard label="Persentase solvent" value={s.chain_count ? formatPercent(s.recovery_rate) : '–'} />
         <div className="col-span-2 xl:col-span-1">
           <StatCard
@@ -146,7 +154,7 @@ function ReportBody({ report }) {
               <Th numeric>Total proses</Th>
               <Th numeric>Tinta X masuk</Th>
               <Th numeric>Hasil solvent</Th>
-              <Th numeric>Berat residu</Th>
+              <Th numeric>Hasil residu</Th>
               <Th numeric>Persentase solvent</Th>
             </tr>
           </thead>
@@ -176,7 +184,7 @@ function ReportBody({ report }) {
                 <Th numeric>Total proses</Th>
                 <Th numeric>Tinta X masuk</Th>
                 <Th numeric>Hasil solvent</Th>
-                <Th numeric>Berat residu</Th>
+                <Th numeric>Hasil residu</Th>
                 <Th numeric>Persentase solvent</Th>
               </tr>
             </thead>
@@ -285,28 +293,41 @@ function ReportBody({ report }) {
                   <Th>Operator</Th>
                   <Th numeric>Tinta X</Th>
                   <Th numeric>Hasil solvent</Th>
+                  <Th numeric>Hasil residu</Th>
                   <Th numeric>Persentase solvent</Th>
                 </tr>
               </thead>
               <tbody>
-                {report.chains.map((c) => (
-                  <tr key={c.root_id}>
-                    <Td>
-                      <span className="whitespace-nowrap font-mono text-gray-900">{c.batch_number}</span>
-                      {c.batch_count > 1 && <span className="block text-caption text-gray-600">+ {c.batch_count - 1} lanjutan</span>}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {formatDate(c.date)}
-                      <span className="block text-caption text-gray-600">{c.shift}</span>
-                    </Td>
-                    <Td className="whitespace-nowrap">{c.operator}</Td>
-                    <Td numeric><Kg value={c.input} /></Td>
-                    <Td numeric><Kg value={c.recovery} /></Td>
-                    <Td numeric className={c.is_below_target ? 'font-semibold text-danger-fg' : ''}>
-                      {c.is_complete ? formatPercent(c.recovery_rate) : <span className="text-caption text-gray-600">belum selesai</span>}
-                    </Td>
-                  </tr>
-                ))}
+                {/* Satu baris per input: Tinta X di input awal, residu dan persentase proses di input terakhir */}
+                {report.chains.flatMap((c) =>
+                  c.inputs.map((i) => (
+                    <tr key={i.id}>
+                      <Td>
+                        <span className="whitespace-nowrap font-mono text-gray-900">{i.batch_number}</span>
+                        {c.batch_count > 1 && (
+                          <span className="block text-caption text-gray-600">{i.is_continuation ? 'Input lanjutan' : 'Input awal'}</span>
+                        )}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        {formatDate(i.date)}
+                        <span className="block text-caption text-gray-600">{i.shift}</span>
+                      </Td>
+                      <Td className="whitespace-nowrap">{i.operator}</Td>
+                      <Td numeric>{i.input === null ? <span className="text-gray-600">–</span> : <Kg value={i.input} />}</Td>
+                      <Td numeric><Kg value={i.recovery} /></Td>
+                      <Td numeric>{i.residue === null ? <span className="text-gray-600">–</span> : <Kg value={i.residue} />}</Td>
+                      <Td numeric className={i.recovery_rate !== null && c.is_below_target ? 'font-semibold text-danger-fg' : ''}>
+                        {i.recovery_rate !== null ? (
+                          formatPercent(i.recovery_rate)
+                        ) : i.is_last && !c.is_complete ? (
+                          <span className="text-caption text-gray-600">belum selesai</span>
+                        ) : (
+                          <span className="text-gray-600">–</span>
+                        )}
+                      </Td>
+                    </tr>
+                  )),
+                )}
               </tbody>
             </Table>
           </details>

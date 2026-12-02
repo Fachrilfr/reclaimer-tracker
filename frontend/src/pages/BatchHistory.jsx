@@ -99,14 +99,24 @@ function BatchRows({ batches, sorot }) {
                 {formatDate(b.date)}
                 <span className="block text-caption text-gray-600">{b.shift}</span>
               </Td>
+              {/* Tinta X dicatat di input awal; input lanjutan tidak membawa Tinta X baru */}
               <Td numeric className="whitespace-nowrap">
-                {formatNumber(b.total_input_weight)} <span className="text-gray-600">kg</span>
+                {b.is_continuation ? (
+                  <span className="text-gray-600">–</span>
+                ) : (
+                  <>
+                    {formatNumber(b.total_input_weight)} <span className="text-gray-600">kg</span>
+                  </>
+                )}
               </Td>
               <Td numeric className="whitespace-nowrap">
                 {formatNumber(b.recovery_weight)} <span className="text-gray-600">kg</span>
               </Td>
+              {/* Residu proses hanya di input terakhirnya, supaya tidak terbaca sebagai residu tiap input */}
               <Td numeric className="whitespace-nowrap">
-                {b.chain_complete ? (
+                {!b.is_chain_last ? (
+                  <span className="text-gray-600">–</span>
+                ) : b.chain_complete ? (
                   <>
                     {formatNumber(b.chain_residue)} <span className="text-gray-600">kg</span>
                     {b.chain_batch_count > 1 && (

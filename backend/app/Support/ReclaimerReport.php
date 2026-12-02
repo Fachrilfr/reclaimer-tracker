@@ -63,7 +63,7 @@ final class ReclaimerReport
             'breakdown' => $breakdownUnit
                 ? ['unit' => $breakdownUnit, 'rows' => BatchChain::buckets($completed, $this->start, $this->end, $breakdownUnit)]
                 : null,
-            'chains' => $chains->map(fn (BatchChain $c) => $this->chainRow($c))->all(),
+            'chains' => $chains->map(fn (BatchChain $c) => $this->chainRow($c) + ['inputs' => $c->inputRows()])->all(),
             'below_target' => $completed->filter(fn (BatchChain $c) => $c->isBelowTarget())
                 ->map(fn (BatchChain $c) => $this->chainRow($c))->values()->all(),
             'temp_abnormal' => $this->abnormalBatches(),
@@ -81,7 +81,7 @@ final class ReclaimerReport
     /** Pengambilan solvent dari saldo di periode ini, terpisah dari batch. */
     private function solventUsages(): array
     {
-        return SolventUsage::with(['shift', 'user'])
+        return SolventUsage::with(['shift', 'user', 'withdrawal'])
             ->whereDate('date', '>=', $this->start->toDateString())
             ->whereDate('date', '<=', $this->end->toDateString())
             ->orderBy('date')->orderBy('id')

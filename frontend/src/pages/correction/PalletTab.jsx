@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Cylinder } from 'lucide-react';
 import { formatDate } from '../../lib/format.js';
+import { openPicker } from '../../lib/datePicker.js';
 import Alert from '../../components/Alert.jsx';
 import CorrectedBadge from '../../components/CorrectedBadge.jsx';
 import Field from '../../components/Field.jsx';
@@ -138,7 +139,7 @@ function PalletDialog({ pallet, meta, onClose, onDone }) {
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="koreksi-mulai" label="Tanggal mulai diisi" required error={errors.start_date}>
-            {(props) => <input {...props} type="date" max={meta.today} value={form.start_date} onChange={set('start_date')} className="field" />}
+            {(props) => <input {...props} type="date" max={meta.today} value={form.start_date} onChange={set('start_date')} onClick={openPicker} className="field cursor-pointer" />}
           </Field>
           {full && (
             <Field id="koreksi-penuh" label="Tanggal penuh dan sampai di TPS" required error={errors.full_date}>
@@ -150,7 +151,8 @@ function PalletDialog({ pallet, meta, onClose, onDone }) {
                   max={transported ? pallet.handover_date : meta.today}
                   value={form.full_date}
                   onChange={set('full_date')}
-                  className="field"
+                  onClick={openPicker}
+                  className="field cursor-pointer"
                 />
               )}
             </Field>

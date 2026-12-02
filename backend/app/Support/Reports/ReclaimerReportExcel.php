@@ -24,22 +24,22 @@ final class ReclaimerReportExcel extends ReportWorkbook
         $this->summarySheet($book->getActiveSheet());
 
         $this->table($book->createSheet(), 'Per shift', 'Material balance per shift awal proses',
-            ['Shift', 'Total proses', 'Input', 'Tinta X masuk (kg)', 'Hasil solvent (kg)', 'Berat residu (kg)', 'Persentase solvent'],
+            ['Shift', 'Total proses', 'Input', 'Tinta X masuk (kg)', 'Hasil solvent (kg)', 'Hasil residu (kg)', 'Persentase solvent'],
             array_map(fn ($x) => [$x['shift'], $x['chain_count'], $x['batch_count'], $x['input'], $x['recovery'], $x['residue'], $x['chain_count'] ? $x['recovery_rate'] : null], $r['by_shift']),
             formats: [4 => self::KG, 5 => self::KG, 6 => self::KG, 7 => self::PERCENT],
             tones: [7 => fn ($row) => $belowTarget($row[6])],
             total: ['Total', $s['chain_count'], $s['batch_count'], $s['input'], $s['recovery'], $s['residue'], $s['chain_count'] ? $s['recovery_rate'] : null],
             empty: 'Belum ada proses selesai di periode ini.');
 
-        $this->table($book->createSheet(), 'Per regu', 'Per regu (estimasi residu pada regu penyelesai proses)',
-            ['Regu', 'Hasil solvent (kg)', 'Estimasi residu (kg)', 'Pemakaian solvent (kg)'],
+        $this->table($book->createSheet(), 'Per regu', 'Per regu (hasil residu pada regu penyelesai proses)',
+            ['Regu', 'Hasil solvent (kg)', 'Hasil residu (kg)', 'Pemakaian solvent (kg)'],
             array_map(fn ($x) => [$x['regu'], $x['recovery'], $x['residue'], $x['used']], $r['by_regu']),
             formats: [2 => self::KG, 3 => self::KG, 4 => self::KG]);
 
         if ($breakdown = $r['breakdown']) {
             $label = ['day' => 'Hari', 'week' => 'Minggu', 'month' => 'Bulan'][$breakdown['unit']];
             $this->table($book->createSheet(), "Per {$label}", 'Material balance per '.strtolower($label),
-                [$label, 'Total proses', 'Tinta X masuk (kg)', 'Hasil solvent (kg)', 'Berat residu (kg)', 'Persentase solvent'],
+                [$label, 'Total proses', 'Tinta X masuk (kg)', 'Hasil solvent (kg)', 'Hasil residu (kg)', 'Persentase solvent'],
                 array_map(fn ($x) => [
                     self::bucketLabel($x, $breakdown['unit']),
                     $x['chain_count'], $x['input'], $x['recovery'], $x['residue'], $x['chain_count'] ? $x['recovery_rate'] : null,
@@ -52,25 +52,34 @@ final class ReclaimerReportExcel extends ReportWorkbook
 
         $status = fn ($c) => ! $c['is_complete'] ? 'Belum selesai' : ($c['is_below_target'] ? 'Di bawah toleransi' : 'Memenuhi toleransi');
         $statusTone = ['Belum selesai' => 'warning', 'Di bawah toleransi' => 'danger', 'Memenuhi toleransi' => null];
-        $this->table($book->createSheet(), 'Proses', 'Semua proses yang dimulai di periode ini',
-            ['No. input awal', 'Input lanjutan', 'Tanggal', 'Shift awal', 'Regu awal', 'Operator', 'Status', 'Tinta X masuk (kg)', 'Hasil solvent (kg)', 'Berat residu (kg)', 'Persentase solvent', 'Toleransi saat selesai', 'Catatan tinjauan'],
-            array_map(fn ($c) => [
-                $c['batch_number'], $c['batch_count'] - 1, self::date($c['date']), $c['shift'], $c['regu'], $c['operator'],
-                $status($c), $c['input'], $c['recovery'], $c['is_complete'] ? $c['residue'] : null,
-                $c['recovery_rate'], $c['target_recovery_rate'], $c['review'] ? "{$c['review']['by']}: {$c['review']['notes']}" : null,
-            ], $r['chains']),
+        // Satu baris per input. Tinta X hanya di input awal; hasil residu, persentase,
+        // toleransi, dan tinjauan proses hanya di input terakhir (kosong di baris lain)
+        $inputRows = [];
+        foreach ($r['chains'] as $c) {
+            foreach ($c['inputs'] as $i) {
+                $inputRows[] = [
+                    $i['batch_number'], $i['is_continuation'] ? 'Lanjutan' : 'Awal', self::date($i['date']), $i['shift'], $i['regu'], $i['operator'],
+                    $status($c), $i['input'], $i['recovery'], $i['residue'], $i['recovery_rate'],
+                    $i['is_last'] ? $c['target_recovery_rate'] : null,
+                    $i['is_last'] && $c['review'] ? "{$c['review']['by']}: {$c['review']['notes']}" : null,
+                ];
+            }
+        }
+        $this->table($book->createSheet(), 'Proses', 'Semua input dari proses yang dimulai di periode ini',
+            ['No. proses', 'Input', 'Tanggal', 'Shift', 'Regu', 'Operator', 'Status', 'Tinta X masuk (kg)', 'Hasil solvent (kg)', 'Hasil residu (kg)', 'Persentase solvent', 'Toleransi saat selesai', 'Catatan tinjauan'],
+            $inputRows,
             formats: [8 => self::KG, 9 => self::KG, 10 => self::KG, 11 => self::PERCENT, 12 => self::PERCENT],
-            tones: [7 => fn ($row) => $statusTone[$row[6]], 11 => fn ($row) => $row[6] === 'Di bawah toleransi' ? 'danger' : null],
+            tones: [7 => fn ($row) => $statusTone[$row[6]], 11 => fn ($row) => $row[6] === 'Di bawah toleransi' && $row[10] !== null ? 'danger' : null],
             wrap: [2 => 24, 13 => 40],
             empty: 'Belum ada proses di periode ini.');
 
         $usages = $r['solvent_usages'];
         $this->table($book->createSheet(), 'Pemakaian solvent', 'Solvent yang diambil dari saldo hasil solvent',
-            ['Tanggal', 'Shift', 'Berat diambil (kg)', 'Keperluan', 'Catatan', 'Saldo sesudah (kg)', 'Dicatat oleh'],
-            array_map(fn ($u) => [self::date($u['date']), $u['shift'].($u['regu'] ? ' ? Regu '.$u['regu'] : ''), $u['weight'], $u['purpose'], $u['notes'], $u['balance_after'], $u['used_by']], $usages),
-            formats: [3 => self::KG, 6 => self::KG],
-            wrap: [4 => 36, 5 => 36],
-            total: $usages ? ['Total', null, round(array_sum(array_column($usages, 'weight')), 2), null, null, null, null] : null,
+            ['Tanggal', 'Shift', 'Keperluan', 'Catatan', 'Saldo sebelum (kg)', 'Berat diambil (kg)', 'Saldo sesudah (kg)', 'Dicatat oleh'],
+            array_map(fn ($u) => [self::date($u['date']), $u['shift'].($u['regu'] ? ' · Regu '.$u['regu'] : ''), $u['purpose'], $u['notes'], $u['balance_before'], $u['weight'], $u['balance_after'], $u['used_by']], $usages),
+            formats: [5 => self::KG, 6 => self::KG, 7 => self::KG],
+            wrap: [3 => 36, 4 => 36],
+            total: $usages ? ['Total', null, null, null, null, round(array_sum(array_column($usages, 'weight')), 2), null, null] : null,
             empty: 'Tidak ada solvent yang diambil dari saldo di periode ini.');
 
         $this->table($book->createSheet(), 'Di bawah toleransi', 'Proses selesai dengan persentase solvent di bawah toleransi',
@@ -115,7 +124,7 @@ final class ReclaimerReportExcel extends ReportWorkbook
                 ['open', 'Proses belum selesai', $s['open_chain_count'], 'Tidak dihitung sampai input terakhirnya disimpan selesai', null],
                 ['input', 'Tinta X masuk (kg)', $s['input'], 'Bahan masuk ke mesin reclaimer', self::KG],
                 ['recovery', 'Hasil solvent (kg)', $s['recovery'], 'Solvent yang dihasilkan dari Tinta X', self::KG],
-                ['residue', 'Berat residu (kg)', $s['residue'], 'Tinta X − hasil solvent', self::KG],
+                ['residue', 'Hasil residu (kg)', $s['residue'], 'Tinta X − hasil solvent', self::KG],
                 ['rate', 'Persentase solvent', $rate, $rate === null ? 'Belum ada proses selesai' : ($isBelow ? 'Di bawah toleransi' : 'Memenuhi toleransi').' · hasil solvent ÷ Tinta X', self::PERCENT],
                 ['target', 'Toleransi solvent', $r['target_recovery_rate'], null, self::PERCENT],
                 ['below', 'Proses di bawah toleransi', $s['below_target_count'], $s['below_target_count'] ? 'Rincian di sheet "Di bawah toleransi"' : null, null],

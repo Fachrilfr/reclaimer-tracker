@@ -220,6 +220,7 @@ function UsageHistory({ list, page, onPage }) {
               <tr>
                 <Th>Tanggal</Th>
                 <Th>Keperluan</Th>
+                <Th numeric>Saldo sebelum</Th>
                 <Th numeric>Diambil</Th>
                 <Th numeric>Saldo sesudah</Th>
                 <Th>Dicatat oleh</Th>
@@ -230,12 +231,15 @@ function UsageHistory({ list, page, onPage }) {
                 <tr key={u.id}>
                   <Td className="whitespace-nowrap">
                     {formatDate(u.date)}
-                    <span className="block text-caption text-gray-600">{u.shift}{u.regu && ' ? Regu ' + u.regu}</span>
+                    <span className="block text-caption text-gray-600">{u.shift}{u.regu && ' · Regu ' + u.regu}</span>
                   </Td>
                   <Td>
                     {u.purpose}
                     {u.notes && <span className="block text-caption text-gray-600">{u.notes}</span>}
                     <CorrectedBadge correction={u.correction} />
+                  </Td>
+                  <Td numeric className="whitespace-nowrap">
+                    {formatNumber(u.balance_before)} <span className="text-gray-600">kg</span>
                   </Td>
                   <Td numeric className="whitespace-nowrap">
                     {formatNumber(u.weight)} <span className="text-gray-600">kg</span>

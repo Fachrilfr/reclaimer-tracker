@@ -37,7 +37,7 @@ final class BatchChain
      */
     public static function whereRoot(callable $scope): Collection
     {
-        $query = ReclaimerBatch::query()->whereNull('parent_batch_id')->with(['shift', 'operator', 'reviewer', 'continuations.shift']);
+        $query = ReclaimerBatch::query()->whereNull('parent_batch_id')->with(['shift', 'operator', 'reviewer', 'continuations.shift', 'continuations.operator']);
         $scope($query);
 
         return $query->get()->map(fn (ReclaimerBatch $root) => self::of($root));
@@ -130,6 +130,39 @@ final class BatchChain
         }
 
         return $buckets;
+    }
+
+    /**
+     * Baris per input untuk rincian laporan. Tinta X hanya di input awal (lanjutan tidak
+     * membawa Tinta X baru), hasil solvent sesuai input masing-masing, dan residu serta
+     * persentase rangkaian hanya di input terakhir setelah selesai, supaya tidak terbaca
+     * sebagai angka tiap input lalu dijumlah dua kali.
+     *
+     * @return list<array{id: int, batch_number: string, is_continuation: bool, date: string, shift: ?string, regu: ?string, operator: ?string, input: ?float, recovery: float, residue: ?float, recovery_rate: ?float, is_last: bool}>
+     */
+    public function inputRows(): array
+    {
+        $complete = $this->isComplete();
+        $lastId = $this->last()->id;
+
+        return $this->batches->map(function (ReclaimerBatch $batch) use ($complete, $lastId) {
+            $showsResult = $complete && $batch->id === $lastId;
+
+            return [
+                'id' => $batch->id,
+                'batch_number' => $batch->batch_number,
+                'is_continuation' => (bool) $batch->is_continuation,
+                'date' => $batch->date->toDateString(),
+                'shift' => $batch->shift?->name,
+                'regu' => $batch->regu,
+                'operator' => $batch->operator?->name,
+                'input' => $batch->is_continuation ? null : (float) $batch->total_input_weight,
+                'recovery' => (float) $batch->recovery_weight,
+                'residue' => $showsResult ? $this->residue() : null,
+                'recovery_rate' => $showsResult ? $this->root->chain_recovery_rate : null,
+                'is_last' => $batch->id === $lastId,
+            ];
+        })->values()->all();
     }
 
     public function toArray(): array

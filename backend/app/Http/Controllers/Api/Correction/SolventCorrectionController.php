@@ -20,7 +20,7 @@ class SolventCorrectionController extends Controller
     {
         $filters = Correction::filters($request);
 
-        $page = SolventUsage::with(['shift', 'user', 'corrector'])
+        $page = SolventUsage::with(['shift', 'user', 'corrector', 'withdrawal'])
             ->when($filters['from'] ?? null, fn (Builder $q, $from) => $q->whereDate('date', '>=', $from))
             ->when($filters['to'] ?? null, fn (Builder $q, $to) => $q->whereDate('date', '<=', $to))
             ->when(filled($filters['q'] ?? null), function (Builder $q) use ($filters) {

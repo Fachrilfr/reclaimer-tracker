@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasCorrection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -36,6 +37,22 @@ class SolventUsage extends Model
         return $this->belongsTo(User::class, 'used_by')->withTrashed();
     }
 
+    /** Mutasi keluar di buku besar saat solvent ini diambil. */
+    public function withdrawal(): HasOne
+    {
+        return $this->hasOne(SolventLedger::class)->where('type', 'out');
+    }
+
+    /**
+     * Saldo tepat sebelum solvent diambil, dari buku besar (ikut bergeser bila saldo awal
+     * dikoreksi). Koreksi berat tidak mengubah saldo saat itu, jadi tidak dihitung dari
+     * saldo sesudah + berat.
+     */
+    public function balanceBefore(): float
+    {
+        return $this->withdrawal?->previous_balance ?? round($this->balance_after + $this->weight, 2);
+    }
+
     public function present(): array
     {
         return [
@@ -47,6 +64,7 @@ class SolventUsage extends Model
             'weight' => $this->weight,
             'purpose' => $this->purpose,
             'notes' => $this->notes,
+            'balance_before' => $this->balanceBefore(),
             'balance_after' => $this->balance_after,
             'used_by' => $this->user?->name,
             'recorded_at' => $this->created_at?->toIso8601String(),

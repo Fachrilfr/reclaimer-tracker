@@ -200,6 +200,7 @@ class CorrectionTest extends TestCase
         $usage = SolventUsage::find($id);
         $this->assertEquals(90, $usage->weight);
         $this->assertEquals(100, $usage->balance_after); // saldo saat itu tetap
+        $this->assertEquals(1000, $usage->balanceBefore()); // saldo sebelum diambil, dari buku besar
 
         // Menambah pemakaian melebihi saldo ditolak, sama seperti mencatat pemakaian baru
         $this->putJson("/api/koreksi/solvent/{$id}", $form + ['weight' => 1500])
@@ -261,6 +262,7 @@ class CorrectionTest extends TestCase
     private function suratJalan(string $number, array $pallets): int
     {
         B3Pallet::whereIn('id', $pallets)->update(['drum_count' => 20]);
+
         return $this->as('30000001')->postJson('/api/surat-jalan', [
             'surat_jalan_number' => $number, 'vendor_id' => Vendor::orderBy('id')->value('id'), 'handover_date' => '2026-10-20',
             'pallet_ids' => $pallets, 'weight_kg' => 600, 'vendor_officer_name' => 'Petugas vendor',

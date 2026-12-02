@@ -15,7 +15,7 @@ class SolventUsageController extends Controller
     /** Riwayat pemakaian solvent terbaru, dengan saldo saat ini dan data pendukung form. */
     public function index(): JsonResponse
     {
-        $page = SolventUsage::with(['shift', 'user'])->orderByDesc('date')->orderByDesc('id')->paginate(20);
+        $page = SolventUsage::with(['shift', 'user', 'withdrawal'])->orderByDesc('date')->orderByDesc('id')->paginate(20);
 
         return response()->json([
             'status' => 'success',
@@ -34,7 +34,7 @@ class SolventUsageController extends Controller
 
     public function store(StoreSolventUsageRequest $request, RecordSolventUsage $record): JsonResponse
     {
-        $usage = $record->handle($request, $request->usageData())->load(['shift', 'user']);
+        $usage = $record->handle($request, $request->usageData())->load(['shift', 'user', 'withdrawal']);
 
         return response()->json([
             'status' => 'success',

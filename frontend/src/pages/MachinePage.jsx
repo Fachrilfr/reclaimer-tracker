@@ -3,6 +3,7 @@ import { CircleCheck, LoaderCircle, Wrench } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useNotifications } from '../notifications/NotificationContext.jsx';
 import { fieldErrorsFrom, useResource } from '../lib/useResource.js';
+import { openPicker } from '../lib/datePicker.js';
 import { formatDateTime, formatDuration } from '../lib/format.js';
 import PageHeader from '../components/PageHeader.jsx';
 import Field from '../components/Field.jsx';
@@ -92,10 +93,10 @@ function StatusForm({ maintenance, onDone }) {
       </p>
       {formError && <Alert tone="danger">{formError}</Alert>}
       {!closing && <Field id="started_at" label="Mulai maintenance (WIB)" hint="Kosongkan untuk memakai waktu sekarang." error={errors.started_at}>
-        {(props) => <input {...props} type="datetime-local" className="field" value={start} onChange={(e) => setStart(e.target.value)} />}
+        {(props) => <input {...props} type="datetime-local" className="field cursor-pointer" value={start} onChange={(e) => setStart(e.target.value)} onClick={openPicker} />}
       </Field>}
       <Field id="ended_at" label="Selesai maintenance (WIB)" hint={closing ? 'Kosongkan untuk memakai waktu sekarang.' : 'Isi bila perbaikan sudah selesai.'} error={errors.ended_at}>
-        {(props) => <input {...props} type="datetime-local" className="field" value={end} onChange={(e) => setEnd(e.target.value)} />}
+        {(props) => <input {...props} type="datetime-local" className="field cursor-pointer" value={end} onChange={(e) => setEnd(e.target.value)} onClick={openPicker} />}
       </Field>
       {!closing && end && <Field id="repair" label="Catatan perbaikan" required error={errors.note}>
         {(props) => <input {...props} className="field" value={repair} onChange={(e) => setRepair(e.target.value)} maxLength={255} />}

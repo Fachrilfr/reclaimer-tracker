@@ -626,7 +626,7 @@ function BatchForm({ formData, onSaved }) {
               <dd className="whitespace-nowrap text-right font-medium text-gray-900">{formatNumber(summary.recovery)} kg</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-600">Berat residu (Tinta X − hasil solvent)</dt>
+              <dt className="text-gray-600">Hasil residu (Tinta X − hasil solvent)</dt>
               <dd className="whitespace-nowrap text-right font-medium text-gray-900">{formatNumber(summary.residue)} kg</dd>
             </div>
             {form.is_continuation && (

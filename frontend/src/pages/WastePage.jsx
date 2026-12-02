@@ -18,7 +18,6 @@ import { Table, Td, Th } from '../components/Table.jsx';
 // Lokasi pallet: urutan tab mengikuti tugas HSE, yang di TPS paling dulu
 const LOCATIONS = [
   { value: 'tps', label: 'Di TPS', empty: 'Belum ada pallet di TPS.', hint: 'Pallet masuk ke sini otomatis saat operator mencatat pengiriman.' },
-  { value: 'reclaimer', label: 'Di area reclaimer', empty: 'Tidak ada pallet yang sedang diisi.', hint: 'Pallet yang masih terbuka bisa diselesaikan dari halaman Input pallet residu.' },
   { value: 'diserahkan', label: 'Diserahkan', empty: 'Belum ada pallet yang diserahkan ke vendor.', hint: 'Pallet pindah ke sini setelah surat jalannya tersimpan.' },
   { value: 'semua', label: 'Semua', empty: 'Belum ada pallet tercatat.', hint: 'Pallet muncul setelah operator mencatat pengiriman ke TPS.' },
 ];

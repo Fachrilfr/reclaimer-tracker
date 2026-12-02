@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Wrench } from 'lucide-react';
 import { formatDateTime, formatDuration } from '../../lib/format.js';
+import { openPicker } from '../../lib/datePicker.js';
 import Alert from '../../components/Alert.jsx';
 import CorrectedBadge from '../../components/CorrectedBadge.jsx';
 import Field from '../../components/Field.jsx';
@@ -90,12 +91,12 @@ function MaintenanceDialog({ window: w, meta, onClose, onDone }) {
         {open && <Alert tone="warning">Maintenance ini masih berlangsung. Waktu mulai dan alasannya juga mengubah status mesin yang tampil di aplikasi.</Alert>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="koreksi-mulai" label="Mulai" required error={errors.start}>
-            {(props) => <input {...props} type="datetime-local" max={meta.now_local} value={form.start} onChange={set('start')} className="field" />}
+            {(props) => <input {...props} type="datetime-local" max={meta.now_local} value={form.start} onChange={set('start')} onClick={openPicker} className="field cursor-pointer" />}
           </Field>
           {!open && (
             <Field id="koreksi-selesai" label="Selesai" required error={errors.end}>
               {(props) => (
-                <input {...props} type="datetime-local" min={form.start} max={meta.now_local} value={form.end} onChange={set('end')} className="field" />
+                <input {...props} type="datetime-local" min={form.start} max={meta.now_local} value={form.end} onChange={set('end')} onClick={openPicker} className="field cursor-pointer" />
               )}
             </Field>
           )}

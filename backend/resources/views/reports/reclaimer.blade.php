@@ -26,7 +26,7 @@
 <table class="kpi kpi-5"><tr>
     <td><div class="box"><div class="label">Tinta X masuk</div><div class="value">{{ $kg($s['input']) }} kg</div></div></td>
     <td><div class="box"><div class="label">Hasil solvent</div><div class="value">{{ $kg($s['recovery']) }} kg</div></div></td>
-    <td><div class="box"><div class="label">Berat residu</div><div class="value">{{ $kg($s['residue']) }} kg</div></div></td>
+    <td><div class="box"><div class="label">Hasil residu</div><div class="value">{{ $kg($s['residue']) }} kg</div></div></td>
     <td><div class="box"><div class="label">Persentase solvent</div><div class="value {{ $s['chain_count'] && $s['recovery_rate'] < $report['target_recovery_rate'] ? 'bad' : '' }}">{{ $s['chain_count'] ? $pct($s['recovery_rate']) : '–' }}</div></div></td>
     <td><div class="box"><div class="label">{{ $report['solvent']['closing_is_current'] ? 'Saldo solvent saat ini' : 'Saldo solvent akhir' }}</div><div class="value">{{ $kg($report['solvent']['closing']) }} kg</div></div></td>
 </tr></table>
@@ -64,9 +64,9 @@
 
 <div class="keep">
 <h2>Perbandingan per regu</h2>
-<p>Estimasi residu dicatat pada regu dan tanggal penyelesaian proses.</p>
+<p>Hasil residu dicatat pada regu dan tanggal penyelesaian proses.</p>
 <table>
-    <thead><tr><th>Regu</th><th>Hasil solvent (kg)</th><th>Estimasi residu (kg)</th><th>Pemakaian solvent (kg)</th></tr></thead>
+    <thead><tr><th>Regu</th><th>Hasil solvent (kg)</th><th>Hasil residu (kg)</th><th>Pemakaian solvent (kg)</th></tr></thead>
     @foreach ($report['by_regu'] as $row)
         <tr><td>{{ $row['regu'] }}</td><td>{{ $kg($row['recovery']) }}</td><td>{{ $kg($row['residue']) }}</td><td>{{ $kg($row['used']) }}</td></tr>
     @endforeach
@@ -75,7 +75,7 @@
 <div class="keep">
 <h2>Perbandingan per shift</h2>
 <table>
-    <thead><tr><th>Shift</th><th class="num">Total proses</th><th class="num">Tinta X masuk (kg)</th><th class="num">Hasil solvent (kg)</th><th class="num">Berat residu (kg)</th><th class="num">Persentase solvent</th></tr></thead>
+    <thead><tr><th>Shift</th><th class="num">Total proses</th><th class="num">Tinta X masuk (kg)</th><th class="num">Hasil solvent (kg)</th><th class="num">Hasil residu (kg)</th><th class="num">Persentase solvent</th></tr></thead>
     @foreach ($report['by_shift'] as $row)
         <tr>
             <td>{{ $row['shift'] }}</td><td class="num">{{ $row['chain_count'] }}</td><td class="num">{{ $kg($row['input']) }}</td>
@@ -91,7 +91,7 @@
 <div class="keep">
     <h2>Rincian per {{ strtolower($unitLabel) }}</h2>
     <table>
-        <thead><tr><th>{{ $unitLabel }}</th><th class="num">Total proses</th><th class="num">Tinta X masuk (kg)</th><th class="num">Hasil solvent (kg)</th><th class="num">Berat residu (kg)</th><th class="num">Persentase solvent</th></tr></thead>
+        <thead><tr><th>{{ $unitLabel }}</th><th class="num">Total proses</th><th class="num">Tinta X masuk (kg)</th><th class="num">Hasil solvent (kg)</th><th class="num">Hasil residu (kg)</th><th class="num">Persentase solvent</th></tr></thead>
         @foreach ($report['breakdown']['rows'] as $row)
             <tr>
                 <td>{{ $report['breakdown']['unit'] === 'month' ? Fmt::month($row['start']) : ($row['start'] === $row['end'] ? Fmt::date($row['start']) : Fmt::date($row['start']) . ' – ' . Fmt::date($row['end'])) }}</td>
@@ -140,9 +140,9 @@
     <h2>Pemakaian solvent</h2>
     <div class="muted">Solvent yang diambil dari saldo hasil solvent. Tidak masuk ke mesin dan tidak ikut dihitung sebagai bahan masuk.</div>
     <table>
-        <thead><tr><th>Tanggal</th><th>Shift</th><th class="num">Berat diambil</th><th>Keperluan</th><th>Dicatat oleh</th><th class="num">Saldo sesudah</th></tr></thead>
+        <thead><tr><th>Tanggal</th><th>Shift</th><th>Keperluan</th><th class="num">Saldo sebelum</th><th class="num">Berat diambil</th><th class="num">Saldo sesudah</th><th>Dicatat oleh</th></tr></thead>
         @foreach ($report['solvent_usages'] as $u)
-            <tr><td>{{ Fmt::date($u['date']) }}</td><td>{{ $u['shift'] }}@if ($u['regu']) ? Regu {{ $u['regu'] }}@endif</td><td class="num">{{ $kg($u['weight']) }} kg</td><td>{{ $u['purpose'] }}@if ($u['notes'])<br><span class="muted">{{ $u['notes'] }}</span>@endif</td><td>{{ $u['used_by'] }}</td><td class="num">{{ $kg($u['balance_after']) }} kg</td></tr>
+            <tr><td>{{ Fmt::date($u['date']) }}</td><td>{{ $u['shift'] }}@if ($u['regu']) · Regu {{ $u['regu'] }}@endif</td><td>{{ $u['purpose'] }}@if ($u['notes'])<br><span class="muted">{{ $u['notes'] }}</span>@endif</td><td class="num">{{ $kg($u['balance_before']) }} kg</td><td class="num">{{ $kg($u['weight']) }} kg</td><td class="num">{{ $kg($u['balance_after']) }} kg</td><td>{{ $u['used_by'] }}</td></tr>
         @endforeach
     </table>
 </div>
@@ -152,18 +152,20 @@
 <h2>Rincian proses</h2>
 @if (count($report['chains']))
     <table>
-        <thead><tr><th>Proses</th><th>Tanggal</th><th>Shift awal</th><th>Operator</th><th class="num">Tinta X</th><th class="num">Solvent</th><th class="num">Berat residu</th><th class="num">Persentase solvent</th></tr></thead>
+        <thead><tr><th>Proses</th><th>Tanggal</th><th>Shift</th><th>Operator</th><th class="num">Tinta X</th><th class="num">Solvent</th><th class="num">Hasil residu</th><th class="num">Persentase solvent</th></tr></thead>
         @foreach ($report['chains'] as $c)
-            <tr>
-                <td>{{ $c['batch_number'] }}@if ($c['batch_count'] > 1)<br><span class="muted">{{ $c['batch_count'] - 1 }} input lanjutan</span>@endif</td>
-                <td>{{ Fmt::date($c['date']) }}</td><td>{{ $c['shift'] }}</td><td>{{ $c['operator'] }}</td>
-                <td class="num">{{ $kg($c['input']) }}</td><td class="num">{{ $kg($c['recovery']) }}</td>
-                <td class="num">{{ $c['is_complete'] ? $kg($c['residue']) : '–' }}</td>
-                <td class="num {{ $c['is_below_target'] ? 'bad' : '' }}">{{ $c['is_complete'] ? $pct($c['recovery_rate']) : 'Belum selesai' }}</td>
-            </tr>
+            @foreach ($c['inputs'] as $i)
+                <tr>
+                    <td>{{ $i['batch_number'] }}@if ($c['batch_count'] > 1)<br><span class="muted">{{ $i['is_continuation'] ? 'Input lanjutan' : 'Input awal' }}</span>@endif</td>
+                    <td>{{ Fmt::date($i['date']) }}</td><td>{{ $i['shift'] }}</td><td>{{ $i['operator'] }}</td>
+                    <td class="num">{{ $kg($i['input']) }}</td><td class="num">{{ $kg($i['recovery']) }}</td>
+                    <td class="num">{{ $kg($i['residue']) }}</td>
+                    <td class="num {{ $i['recovery_rate'] !== null && $c['is_below_target'] ? 'bad' : '' }}">{{ $i['recovery_rate'] !== null ? $pct($i['recovery_rate']) : ($i['is_last'] && ! $c['is_complete'] ? 'Belum selesai' : '–') }}</td>
+                </tr>
+            @endforeach
         @endforeach
     </table>
-    <div class="muted">Berat dalam kg.</div>
+    <div class="muted">Berat dalam kg. Tinta X dicatat di input awal; hasil residu dan persentase solvent satu proses tampil di input terakhirnya.</div>
 @else
     <div class="empty">Belum ada input di periode ini.</div>
 @endif

@@ -57,7 +57,7 @@ class BatchController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:' . implode(',', BatchHistoryQuery::STATUSES)],
+            'status' => ['nullable', 'in:'.implode(',', BatchHistoryQuery::STATUSES)],
             'shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
@@ -81,11 +81,14 @@ class BatchController extends Controller
         $rows = $page->getCollection()->flatMap(function (ReclaimerBatch $root) {
             $chainSize = $root->continuations->count() + 1;
             $batches = collect([$root])->concat($root->continuations->each->setRelation('parent', $root));
-            // Residu per baris lanjutan bisa negatif (tanpa Tinta X baru), jadi yang tampil residu rangkaian
+            // Residu per baris lanjutan bisa negatif (tanpa Tinta X baru), jadi yang tampil residu
+            // rangkaian, hanya di input terakhirnya supaya tidak terbaca dua kali
             $chain = BatchChain::of($root);
+            $lastId = $chain->last()->id;
             $extra = ['chain_root_id' => $root->id, 'chain_residue' => $chain->isComplete() ? $chain->residue() : null];
 
-            return $batches->map(fn (ReclaimerBatch $batch) => self::present($batch, $chainSize) + $extra);
+            return $batches->map(fn (ReclaimerBatch $batch) => self::present($batch, $chainSize) + $extra
+                + ['is_chain_last' => $batch->id === $lastId]);
         });
 
         return response()->json([

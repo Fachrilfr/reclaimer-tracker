@@ -75,10 +75,36 @@ class ReclaimerReportTest extends TestCase
         // Saldo: 1000 + 200 - 200 + 100 - 100 = 1000. Pemakaian solvent dari catatan terpisah.
         $this->assertCount(2, $report['solvent_usages']);
         $this->assertSame('Pencucian mesin cetak', $report['solvent_usages'][0]['purpose']);
+        // 3 Okt: saldo 1000 + 200 hasil solvent = 1200 sebelum diambil 200
+        $this->assertEquals(1200, $report['solvent_usages'][0]['balance_before']);
+        $this->assertEquals(1000, $report['solvent_usages'][0]['balance_after']);
         $this->assertEquals(1000, $report['solvent']['opening']);
         $this->assertEquals(300, $report['solvent']['used']);
         $this->assertEquals(300, $report['solvent']['recovered']);
         $this->assertEquals(1000, $report['solvent']['closing']);
+    }
+
+    public function test_process_details_list_each_input_without_repeating_ink_or_residue(): void
+    {
+        $shift = Shift::orderBy('id')->value('id');
+        $form = ['date' => '2026-10-20', 'regu' => 'B', 'shift_id' => $shift, 'oil_temp' => 140, 'vapour_temp' => 50];
+        $this->as('10000001');
+        $root = $this->postJson('/api/batches', $form + [
+            'is_continuation' => false, 'process_status' => 'in_progress', 'ink_weight' => 500, 'recovery_weight' => 100,
+        ])->assertCreated()->json('data.id');
+        $this->postJson('/api/batches', $form + [
+            'is_continuation' => true, 'parent_batch_id' => $root, 'process_status' => 'completed', 'ink_weight' => 0, 'recovery_weight' => 50,
+        ])->assertCreated();
+
+        $inputs = $this->as('20000001')->getJson('/api/reports/reclaimer?period=day&date=2026-10-20')->assertOk()->json('data.chains.0.inputs');
+
+        // Input awal: Tinta X dan solvent sendiri, residu belum tampil
+        $this->assertEquals([500, 100, null, null], [$inputs[0]['input'], $inputs[0]['recovery'], $inputs[0]['residue'], $inputs[0]['recovery_rate']]);
+        // Input selesai: tanpa Tinta X, solvent sendiri, residu dan persentase proses: 500 - 150 = 350, 150/500 = 30%
+        $this->assertEquals([null, 50, 350, 30], [$inputs[1]['input'], $inputs[1]['recovery'], $inputs[1]['residue'], $inputs[1]['recovery_rate']]);
+
+        $rows = $this->getJson('/api/batches?from=2026-10-20&to=2026-10-20')->assertOk()->json('data');
+        $this->assertSame([false, true], array_column($rows, 'is_chain_last'));
     }
 
     public function test_weekly_report_runs_seven_days_from_the_chosen_start(): void
@@ -126,8 +152,9 @@ class ReclaimerReportTest extends TestCase
         $this->assertSame('Persentase solvent', $summary->getCell('A12')->getValue());
         $this->assertEquals(30, $summary->getCell('B12')->getValue());
         $usages = $book->getSheetByName('Pemakaian solvent');
-        $this->assertEquals(200, $usages->getCell('C6')->getValue());
-        $this->assertEquals(300, $usages->getCell('C8')->getValue()); // baris total
+        $this->assertEquals(1200, $usages->getCell('E6')->getValue()); // saldo sebelum
+        $this->assertEquals(200, $usages->getCell('F6')->getValue());
+        $this->assertEquals(300, $usages->getCell('F8')->getValue()); // baris total
         $this->assertSame('BR-20261015-001', $book->getSheetByName('Di bawah toleransi')->getCell('A6')->getValue());
 
         $this->assertDatabaseHas('audit_logs', ['action' => 'export', 'entity_type' => 'reports']);
