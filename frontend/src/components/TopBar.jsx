@@ -8,7 +8,10 @@ export default function TopBar({ start, children }) {
       <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           {start}
-          <img src={logo} alt="Indofood CBP" className="h-6 w-auto shrink-0 sm:h-8" />
+          <div className="flex flex-col items-start gap-1">
+            <img src={logo} alt="Indofood CBP" className="h-6 w-auto sm:h-8" />
+            <span className="text-xs font-bold leading-tight text-brand-blue-800">Packaging Division - Unit Cikupa</span>
+          </div>
           <span aria-hidden="true" className="hidden h-6 w-px bg-gray-200 md:block" />
           <span className="hidden truncate text-label font-semibold text-gray-900 md:block">
             Material Balance &amp; B3 Tracker
